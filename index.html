@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OMX Studio | 2 × OpenManipulator-X Pick & Pack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","urdf-loader":"https://cdn.jsdelivr.net/npm/urdf-loader@0.12.6/src/URDFLoader.js"}}</script>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark"><i></i><i></i><i></i></div><div><div class="brand-name">OMX <b>STUDIO</b></div><div class="brand-sub">OPENMANIPULATOR-X · PICK & PACK</div></div></div>
+    <div class="top-center"><span class="live-dot"></span><span id="systemStatus">INITIALIZING SIMULATION</span><i></i><span class="muted">ROBOTIS · OPENMANIPULATOR-X</span></div>
+    <div class="top-actions"><button class="icon-btn" id="resetView" title="Đặt lại góc nhìn">⌖</button><button class="icon-btn" id="fullscreen" title="Toàn màn hình">⛶</button><div class="avatar">OM</div></div>
+  </header>
+  <main class="workspace">
+    <aside class="left-panel panel" id="leftHost"></aside>
+
+    <section class="viewport-wrap">
+      <div class="viewport-toolbar"><div class="view-title"><span class="eyebrow">PICK & PACK · <b id="viewRobot" class="robot-tag"></b></span><h1>OpenManipulator<span>-X</span></h1></div><div class="robot-switch" id="robotSwitch"></div><div class="view-tools"><button class="view-chip active" data-view="all">ALL</button><button class="view-chip" data-view="perspective">3D</button><button class="view-chip" data-view="front">FRONT</button><button class="view-chip" data-view="top">TOP</button><button class="view-chip" data-view="side">SIDE</button></div></div>
+      <div id="robotViewport" class="robot-viewport"><div class="viewport-corner top-left"><span class="crosshair">+</span> WORLD FRAME · METERS</div><div class="viewport-corner bottom-left"><span class="legend-dot cyan"></span> ROBOT <span class="legend-dot orange"></span> END EFFECTOR <span class="legend-dot green-dot"></span> PRODUCT</div><div class="viewport-corner bottom-right">CLICK A ROBOT TO SELECT · DRAG TO ORBIT · SCROLL TO ZOOM</div><div id="loadingOverlay" class="loading-overlay"><div class="loader-ring"></div><b>BUILDING ROBOT & WORKCELL</b><small>Loading official ROBOTIS URDF and mesh assets…</small></div><div id="modelNotice" class="model-notice hidden"></div><div class="view-cross">+</div></div>
+      <div class="viewport-bottom" id="bottomHost"></div>
+    </section>
+
+    <aside class="right-panel panel" id="rightHost"></aside>
+  </main>
+  <div id="dockSlot" style="flex:none"></div>
+  <footer class="bottom-bar"><div class="bottom-left"><span class="live-dot"></span> WEB SIMULATION ACTIVE <span class="sep">/</span> VISUAL + KINEMATIC SIMULATION · NO HARDWARE</div><div class="bottom-right"><span>THREE.JS</span><span class="sep">·</span><span>ROBOTIS URDF</span><span class="sep">·</span><span>PICK & PACK</span></div></footer>
+</div>
+<template id="tplLeft">
+      <div class="panel-heading"><div><div class="eyebrow">MOTION CONTROL · <b id="robotTag" class="robot-tag">ROBOT A</b></div><h2>Robot control</h2></div><span class="pill green" id="onlinePill">ONLINE</span></div>
+      <div class="tabbar"><button class="tab active" data-tab="joints">JOINTS</button><button class="tab" data-tab="cartesian">CARTESIAN</button><button class="tab" data-tab="linear">LINEAR</button><button class="tab" data-tab="teach">TEACH</button></div>
+      <section id="jointTab" class="control-section"><div class="section-line"><span>JOINT POSITIONS</span><span class="unit">DEG</span></div><div id="jointControls"></div><div class="button-row"><button class="btn secondary" id="homeBtn">⌂ HOME</button><button class="btn secondary" id="zeroBtn">ZERO</button></div></section>
+      <section id="cartesianTab" class="control-section hidden"><div class="section-line"><span>TARGET POSITION</span><span class="unit">MM</span></div><div class="coord-inputs"><label>X<input id="targetX" type="number" value="241"></label><label>Y<input id="targetY" type="number" value="-170"></label><label>Z<input id="targetZ" type="number" value="80"></label><label>PITCH °<input id="targetPitch" type="number" value="0"></label><label>ELBOW<select id="targetElbow"><option value="auto">AUTO</option><option value="up">UP</option><option value="down">DOWN</option></select></label></div><button class="btn primary full" id="gotoBtn">MOVE TO TARGET ↗</button><p class="hint">Động học nghịch 4 bậc tự do theo các gốc khớp và giới hạn trong URDF ROBOTIS. Đầu công tác được giữ phương ngang trong chế độ XYZ.</p></section>
+      <section id="linearTab" class="control-section hidden"><div class="section-line"><span>LINEAR PLANNING</span><span class="unit">MM · °</span></div><div class="coord-inputs"><label>V max (mm/s)<input id="linV" type="number" value="60"></label><label>A max (mm/s²)<input id="linA" type="number" value="150"></label></div><div class="section-line mt"><span>CURRENT</span><button class="text-btn" id="linFill">USE EE POSE</button></div><div class="coord-inputs c4"><label>X<input id="linCx" type="number"></label><label>Y<input id="linCy" type="number"></label><label>Z<input id="linCz" type="number"></label><label>P<input id="linCp" type="number"></label></div><div class="section-line mt"><span>NEXT</span></div><div class="coord-inputs c4"><label>X<input id="linNx" type="number" value="240"></label><label>Y<input id="linNy" type="number" value="80"></label><label>Z<input id="linNz" type="number" value="150"></label><label>P<input id="linNp" type="number" value="0"></label></div><button class="btn primary full" id="linBtn">LINEAR ↗</button><p class="hint">Quỹ đạo thẳng, biên dạng vận tốc hình thang (vmax, amax). Biểu đồ q/v/a và θ̇ khớp ở tab TRAJECTORY.</p></section>
+      <section id="teachTab" class="control-section hidden">
+        <div class="section-line"><span>JOG · TEACH POINTS</span><span class="unit">MM · °</span></div>
+        <div class="t-row"><label>STEP<select id="tStep"><option>1</option><option selected>5</option><option>10</option></select></label><button class="btn primary" id="tSave">● SAVE POINT</button></div>
+        <div class="t-jog">
+          <button class="btn secondary" data-j="0,-1">X −</button><button class="btn secondary" data-j="0,1">X +</button><button class="btn secondary" data-j="1,-1">Y −</button><button class="btn secondary" data-j="1,1">Y +</button>
+          <button class="btn secondary" data-j="2,-1">Z −</button><button class="btn secondary" data-j="2,1">Z +</button><button class="btn secondary" data-j="3,-1">P −</button><button class="btn secondary" data-j="3,1">P +</button>
+        </div>
+        <label class="t-check"><input type="checkbox" id="tAutoStep" checked> Also add a MOVEJ step when saving</label>
+        <div class="section-line mt"><span>POINTS</span></div>
+        <div id="tPoints" class="t-list"></div>
+        <div class="section-line mt"><span>PROGRAM</span><button class="text-btn" id="tExample">EXAMPLE</button></div>
+        <div class="t-add"><select id="tCmd"><option>MOVEJ</option><option>MOVEL</option><option>GRIP</option><option>WAIT</option><option>HOME</option><option>SPAWN</option></select><select id="tArg"></select><input id="tNum" class="hidden" type="number" value="1" min="0" max="60" step="0.1"><button class="btn secondary" id="tAdd">＋ ADD</button></div>
+        <div id="tSteps" class="t-list tall"></div>
+        <div class="t-row"><label>LOOP ×<input id="tLoop" type="number" value="1" min="1" max="99"></label><button class="btn secondary" id="tCheck">✓ CHECK</button></div>
+        <div class="button-row"><button class="btn primary" id="tRun">▶ RUN</button><button class="btn secondary" id="tStepBtn">STEP</button><button class="btn secondary" id="tPause">Ⅱ</button><button class="btn secondary" id="tStop">■</button></div>
+        <div class="button-row"><button class="btn secondary" id="tUndo">↶ UNDO</button><button class="btn secondary" id="tRedo">↷ REDO</button><button class="btn secondary" id="tClear">CLEAR</button></div>
+        <p class="hint t-status" id="tStatus">Jog with the buttons or arrow keys (↑↓ Y, ←→ X, PgUp/PgDn Z, Shift = ×5). Pause takes effect after the current step.</p>
+        <div class="section-line mt"><span>LIBRARY · AUTO-SAVED IN BROWSER</span></div>
+        <div class="t-add"><select id="tLib"></select></div>
+        <div class="t-row"><input id="tName" type="text" placeholder="Program name" maxlength="30"><button class="btn secondary" id="tLibSave">SAVE</button></div>
+        <div class="button-row"><button class="btn secondary" id="tLibOpen">OPEN</button><button class="btn secondary" id="tLibDel">DELETE</button><button class="btn secondary" id="tCopy">COPY</button><button class="btn secondary" id="tPaste">PASTE</button></div>
+        <button class="btn secondary full" id="tSpawn">＋ PLACE PRODUCT AT PICK POINT</button>
+      </section>
+      <div class="divider"></div>
+      <section class="control-section"><div class="section-line"><span>END EFFECTOR</span><span class="unit">PARALLEL GRIPPER</span></div><div class="gripper-state"><div class="grip-icon"><span></span><span></span></div><div><b id="gripperLabel">OPEN</b><small>OpenManipulator-X gripper</small></div><span class="state-dot" id="gripDot"></span></div><div class="button-row"><button class="btn secondary" id="gripOpen">OPEN</button><button class="btn primary" id="gripClose">CLOSE</button></div></section>
+      <div class="divider"></div>
+      <section class="control-section"><div class="section-line"><span>VISUAL SETTINGS</span></div><div class="setting-row"><label for="opacity">Robot opacity</label><span id="opacityValue" class="mono">100%</span></div><input id="opacity" class="range" type="range" min="20" max="100" value="100"><div class="setting-row mt"><label for="speed">Motion speed</label><span id="speedValue" class="mono">1.0×</span></div><input id="speed" class="range" type="range" min="2" max="20" value="10"><div class="check-list"><label><input type="checkbox" id="showFactory" checked> Factory background</label><label><input type="checkbox" id="showAxes" checked> Coordinate axes</label><label><input type="checkbox" id="showGrid" checked> Floor grid</label><label><input type="checkbox" id="showTrail" checked> End-effector trail</label><label><input type="checkbox" id="showLabels" checked> Workcell labels</label><label><input type="checkbox" id="showFrames"> Joint frames (x,y,z · DH)</label></div></section>
+      <div class="panel-foot">LOCAL WEB SIMULATOR <span class="version">v0.9.0 · 2 ROBOTS</span></div>
+    </template>
+<template id="tplRight">
+      <div class="panel-heading"><div><div class="eyebrow">LIVE TELEMETRY</div><h2>Coordinate display</h2></div><span class="refresh-icon">↻</span></div>
+      <div class="telemetry-card"><div class="telemetry-head"><span>END EFFECTOR POSE</span><span class="pill cyan">LIVE</span></div><div class="telemetry-grid"><div><small>X POSITION</small><b id="poseX">—</b><em>mm</em></div><div><small>Y POSITION</small><b id="poseY">—</b><em>mm</em></div><div><small>Z POSITION</small><b id="poseZ">—</b><em>mm</em></div><div><small>ROLL</small><b id="poseRoll">—</b><em>°</em></div><div><small>PITCH</small><b id="posePitch">—</b><em>°</em></div><div><small>YAW</small><b id="poseYaw">—</b><em>°</em></div></div></div>
+      <div class="section-line mt-lg"><span>JOINT TELEMETRY</span><span class="unit">CURRENT ANGLE</span></div><div id="jointTelemetry" class="joint-telemetry"></div>
+      <div class="divider"></div><div class="panel-heading compact"><div><div class="eyebrow">PACKAGING LINE</div><h2>Production status</h2></div></div>
+      <div class="stats-grid"><div><b id="packedCount">0</b><small>PACKED</small></div><div><b id="remainingCount">5</b><small>REMAINING</small></div><div><b id="boxesDone">0</b><small>BOXES DONE</small></div><div><b id="cycleTime">0.0s</b><small>CYCLE TIME</small></div></div>
+      <div class="capacity-row"><span>BOX CAPACITY</span><div class="capacity-track"><i id="boxProgress"></i></div><b id="boxFill">0 / 5</b></div>
+      <div class="divider"></div><div class="panel-heading compact"><div><div class="eyebrow">AUTOMATION</div><h2>Pick & Pack control</h2></div></div>
+      <div class="auto-controls"><label>Products to pack<select id="targetCount"><option>5</option><option>10</option><option>15</option><option>20</option></select></label><label>Items per box<select id="boxCapacity"><option>5</option><option>4</option><option>6</option><option>8</option></select></label><div class="auto-buttons"><button class="btn primary" id="startAuto">▶ START</button><button class="btn secondary" id="pauseAuto">Ⅱ PAUSE</button><button class="btn secondary" id="stopAuto">■ STOP</button></div><div class="auto-buttons secondary-actions"><button class="btn secondary" id="stepAuto">STEP CYCLE</button><button class="btn secondary" id="manualConveyor">START CONVEYOR</button></div><button class="btn secondary full" id="resetCell">↻ RESET WORKCELL</button><button class="btn secondary full" id="recoverBtn">⚙ RECOVER FROM FAULT</button></div>
+      <div class="status-list"><div><span>Robot state</span><b class="status-value"><i class="status-dot green-dot" id="stateDot"></i><span id="robotState">IDLE</span></b></div><div><span>Conveyor</span><b id="conveyorState">STOPPED</b></div><div><span>Gripper</span><b id="gripperStatus">OPEN</b></div><div><span>Control mode</span><b id="controlMode">JOINT</b></div><div><span>Safety interlock</span><b id="safetyStatus" style="color:var(--green)">CLEAR</b></div></div>
+      <div class="divider"></div><div class="panel-heading compact"><div><div class="eyebrow">SYSTEM LOG</div><h2>Event console</h2></div><button class="text-btn" id="clearLog">CLEAR</button></div><div id="logConsole" class="log-console"></div>
+    </template>
+<template id="tplBottom"><div class="coordinate-readout"><div><small>END EFFECTOR · X</small><b id="eeX">— <em>mm</em></b></div><div><small>Y</small><b id="eeY">— <em>mm</em></b></div><div><small>Z</small><b id="eeZ">— <em>mm</em></b></div><div><small>ROBOT MODEL</small><b id="modelState" class="model-ok">INITIALIZING</b></div></div><div class="camera-hint">3D ROBOT + PACKAGING CELL</div></template>
+<script>
+(function(){
+  function report(msg){
+    const overlay=document.getElementById('loadingOverlay');
+    if(overlay) overlay.classList.add('hidden');
+    const notice=document.getElementById('modelNotice');
+    if(notice){notice.textContent=msg;notice.classList.remove('hidden');}
+    const status=document.getElementById('systemStatus');
+    if(status) status.textContent='SIMULATION STARTED · CHECK ASSET WARNING';
+    const model=document.getElementById('modelState');
+    if(model) model.textContent='PREVIEW / ASSET WARNING';
+  }
+  window.addEventListener('error',e=>{
+    if(e && e.message) report('Lỗi JavaScript/module: '+e.message+' · Kiểm tra F12 > Console và kết nối CDN.');
+  });
+  window.addEventListener('unhandledrejection',e=>{
+    report('Lỗi tải tài nguyên: '+String(e.reason||'unknown')+' · Preview/workcell vẫn được giữ nếu ứng dụng đã khởi tạo.');
+  });
+})();
+</script>
+<script type="module" src="./js/main.js"></script>
+</body></html>

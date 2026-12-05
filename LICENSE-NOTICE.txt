@@ -1,0 +1,7 @@
+This project is an educational browser simulation.
+
+The official OpenMANIPULATOR-X URDF and mesh assets are fetched at runtime from ROBOTIS-GIT/open_manipulator:
+https://github.com/ROBOTIS-GIT/open_manipulator
+The upstream repository is licensed under Apache License 2.0. See the upstream LICENSE and package notices for the terms applicable to those assets.
+
+The locally generated dimension-based visual preview and application code are separate from the upstream ROBOTIS mesh assets. No official mesh assets are bundled in this ZIP.
